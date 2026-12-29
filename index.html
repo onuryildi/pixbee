@@ -220,8 +220,8 @@ body .hex.gone{position:fixed;margin:0;z-index:4;pointer-events:none;animation:g
 #map .node{filter:drop-shadow(0 5px 0 #0006)}
 #map .node.cur i{background:linear-gradient(#9cf08a,#3fc65a 55%,#27a648);color:#fff}
 #map .node.cur{animation:mapbeat .9s ease-in-out infinite alternate}
-#map .node:disabled{cursor:default}
-#map .node:disabled i{background:#4a5089;color:#c9cdf0;font-size:17px}
+#map .node[aria-disabled]{cursor:default}
+#map .node[aria-disabled] i{background:#4a5089;color:#c9cdf0;font-size:17px}
 #map .node:focus{outline:none}#map .node:focus-visible i{filter:brightness(1.3)}
 #map .st{position:absolute;left:50%;bottom:calc(100% - 4px);translate:-50% 0;white-space:nowrap;font-size:19px;color:#565c96;text-shadow:0 2px 0 #0008}
 #map .st u{text-decoration:none}#map .st u.on{color:var(--honey)}
@@ -229,7 +229,7 @@ body .hex.gone{position:fixed;margin:0;z-index:4;pointer-events:none;animation:g
 #map .node.new{animation:unlock .9s cubic-bezier(.2,1.6,.4,1) both}
 #map .node.sp{width:78px;height:86px}
 #map .node.sp i{background:linear-gradient(#ff9a9a,#ff4d6d 60%,#c22455);color:#fff;font-size:26px}
-#map .node.sp:disabled i{background:linear-gradient(#8d4f7c,#6b3563);color:#ffd9e6;font-size:22px}
+#map .node.sp[aria-disabled] i{background:linear-gradient(#8d4f7c,#6b3563);color:#ffd9e6;font-size:22px}
 #map .tag{position:absolute;top:56%;left:calc(100% + 2px);white-space:nowrap;padding:2px 9px;border-radius:12px;background:#ff5d8f;border:2px solid #fff;color:#fff;font-size:11px;font-weight:800}
 #map .tag.l{left:auto;right:calc(100% + 2px)}
 #map{background:#4fae55}
@@ -255,9 +255,19 @@ body .hex.gone{position:fixed;margin:0;z-index:4;pointer-events:none;animation:g
 #map .tale .act{min-height:44px}
 #map .deco.d-fish,#map .deco.d-bubble{animation:drift 3s ease-in-out infinite alternate}
 #bar span.lost{opacity:0!important;animation:none!important;transition:opacity .2s}
+#map .node{cursor:pointer;touch-action:manipulation}
+#map .node:active i{filter:brightness(1.35)}
+#map .node.press{z-index:2;animation:tap .55s ease-out both}
+#map .node.press i{filter:brightness(1.3)}
+#map .node.press::before,#map .node.press::after{content:"";position:absolute;inset:4px;border-radius:50%;border:4px solid #fff;pointer-events:none;animation:ring .5s ease-out both}
+#map .node.press::after{border-color:#ffe36b;animation-delay:.12s}
+#map .node.nope{animation:nope .4s linear}
+@keyframes tap{0%{scale:1}18%{scale:.78}34%{scale:1.25;rotate:-10deg}48%{rotate:9deg}62%{rotate:-7deg}76%{rotate:5deg}100%{scale:1.1;rotate:0deg}}
+@keyframes nope{20%,60%{rotate:-9deg}40%,80%{rotate:9deg}}
+@keyframes ring{from{scale:.6;opacity:1}to{scale:2.1;opacity:0}}
 @keyframes mapbeat{to{scale:1.12}}
 @keyframes unlock{from{scale:.2;rotate:-180deg}}
-@media(prefers-reduced-motion:reduce){#map .node{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#map .node,#map .node::before,#map .node::after{animation:none!important}#map .node::before,#map .node::after{display:none}}
 /* mobil: rahat dokunma alanları, çentik payı, yatay ekran */
 body #reset,body #mapbtn{width:40px;height:40px;min-height:40px;top:0}
 body #reset{right:4px}body #mapbtn{left:4px}
@@ -462,11 +472,17 @@ function showMap(canClose,fresh,realm=Math.floor((fresh??(canClose?lv:prog.open)
  const line=to=>{let d='M'+pt(0);for(let i=1;i<=to;i++){const [ax,ay]=pt(i-1),[bx,by]=pt(i);d+=`C${ax},${ay-gap/2} ${bx},${by+gap/2} ${bx},${by}`}return d};
  const total=prog.stars.slice(base,base+PER).reduce((a,b)=>a+(b||0),0);
  const nodes=LV.slice(base,base+PER).map(([name],j)=>{const i=base+j,locked=i>prog.open,st=prog.stars[i]||0,cur=i==prog.open&&!st,[x,y]=pt(j),sp=SPECIAL[i];
-  return `<button class="node${sp?' sp':''}${cur?' cur':''}${i===fresh?' new':''}" data-i="${i}" style="left:${x}px;top:${y}px" ${locked?'disabled':''} aria-label="Bölüm ${i+1}${sp?', '+sp.name:''}, ${locked?'kilitli':name+', '+st+' yıldız'}"><i>${locked?'🔒':i+1}</i>${locked?'':`<span class="st">${[1,2,3].map(k=>`<u class="${k<=st?'on':''}">★</u>`).join('')}</span>`}${i==prog.open?'<span class="bee">🐝</span>':''}${sp?`<span class="tag${x>150?' l':''}">${sp.icon} ${sp.name}</span>`:''}</button>`}).join('');
+  return `<button class="node${sp?' sp':''}${cur?' cur':''}${i===fresh?' new':''}" data-i="${i}" style="left:${x}px;top:${y}px" ${locked?'aria-disabled="true"':''} aria-label="Bölüm ${i+1}${sp?', '+sp.name:''}, ${locked?'kilitli':name+', '+st+' yıldız'}"><i>${locked?'🔒':i+1}</i>${locked?'':`<span class="st">${[1,2,3].map(k=>`<u class="${k<=st?'on':''}">★</u>`).join('')}</span>`}${i==prog.open?'<span class="bee">🐝</span>':''}${sp?`<span class="tag${x>150?' l':''}">${sp.icon} ${sp.name}</span>`:''}</button>`}).join('');
  const o=document.createElement('div');o.id='map';o.setAttribute('role','dialog');o.setAttribute('aria-label','Bölüm haritası');
  o.style.background=R.floor;
  o.innerHTML=`<div class="top">${top?`<button class="prev" aria-label="Diyar değiştir">${realm?'‹':'›'}</button>`:''}<b><small>${R.name}</small> ★ ${total}/${n*3}</b>${canClose?'<button class="close">Oyuna dön</button>':''}</div><div class="scroll"><div class="scene" style="height:${H}px;background:linear-gradient(${R.bg})">${scenery(H,gap,realm)}<div class="road" style="height:${H}px"><svg width="300" height="${H}" aria-hidden="true"><path d="${line(n-1)}" stroke="#2a1e5544" stroke-width="20"/><path d="${line(n-1)}" stroke="#fff6dc" stroke-width="9" stroke-dasharray="1 18"/><path d="${line(Math.min(n-1,prog.open-base))}" stroke="#8a4b00" stroke-width="18"/><path d="${line(Math.min(n-1,prog.open-base))}" stroke="#ffc53d" stroke-width="12"/><path d="${line(Math.min(n-1,prog.open-base))}" stroke="#fff6" stroke-width="3" stroke-dasharray="8 14"/></svg>${nodes}</div></div></div>`;
- o.querySelectorAll('.node').forEach(b=>b.onclick=()=>{lv=+b.dataset.i;document.getElementById('win')?.remove();o.remove();load()});
+ let going=false;
+ o.querySelectorAll('.node').forEach(b=>b.onclick=()=>{if(going)return;
+  /* efekti her dokunuşta baştan oynat */
+  const play=c=>{b.classList.remove(c);void b.offsetWidth;b.classList.add(c)};
+  if(b.ariaDisabled){navigator.vibrate?.([25,40,25]);play('nope');return}
+  going=true;navigator.vibrate?.([40,30,60]);play('press');
+  setTimeout(()=>{if(!o.isConnected)return;lv=+b.dataset.i;document.getElementById('win')?.remove();o.remove();load()},550)});
  if(canClose)o.querySelector('.close').onclick=()=>o.remove();
  document.body.append(o);
  if(top)o.querySelector('.prev').onclick=()=>showMap(canClose,undefined,realm?realm-1:1);
