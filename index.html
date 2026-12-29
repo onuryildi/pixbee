@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
-<title>PixBee</title>
+<title>Pix Bee</title>
 <meta name="claude:search" content="PixBee, renk sıralama bulmaca oyunu. Renkli kovanlara dokunup arıları göndererek piksel resimleri toplarsınız. Üç bölümlü, gece mavisi bir arayüz.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -170,16 +170,50 @@ body #cols .hex:empty{box-shadow:none;border-width:2px}
 @media(prefers-reduced-motion:reduce){#bonus button i{animation:none!important}}
 #bonus i{width:38px;height:38px}#bonus i b{display:grid}#bonus i svg{width:25px;height:25px;fill:none;stroke:#2a1e55;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #bonus i::before,#bonus i::after{display:none}
+/* telefonda resim öncelikli: alt bölüm yatay ve alçak */
+@media(max-width:600px){
+ main{padding:2px 4px}h1{font-size:15px;line-height:22px}
+ #prog{display:flex;align-items:center;gap:8px;padding:2px 8px;margin:0}#info{order:2;margin:0;gap:6px;white-space:nowrap}#info span:first-child{display:none}#bar{flex:1}
+ body .hex.slot{height:34px;margin-top:9px}#slots{margin:0}
+ body #cols .hex{height:clamp(30px,4.2vh,40px);margin-top:10px;font-size:16px}
+ body #cols .hex::before{inset:-10px 18% auto;height:9px}.col{gap:0}
+ #msg{height:0;margin:0;position:relative;z-index:3;white-space:nowrap}#msg:not(:empty){translate:0 -24px}
+ #bonus{margin:4px auto 0!important;padding:2px 6px}#bonus button{flex-direction:row;gap:4px;min-width:0;min-height:32px}#bonus i{width:28px;height:28px}#bonus i svg{width:19px;height:19px}#bonus button::after{left:18px;top:-4px}
+}
+/* mobil: büyük objeler */
+@media(max-width:600px){
+ h1{font-size:18px;line-height:26px}
+ #slots{grid-auto-columns:minmax(0,66px);gap:7px}
+ body .hex.slot{max-width:64px;height:clamp(42px,6.4vh,58px);margin-top:11px}
+ body .hex.slot.fill{font-size:15px}
+ #cols{max-width:360px;gap:10px}
+ body #cols .hex{max-width:74px;height:clamp(40px,6.2vh,60px);margin-top:12px;font-size:23px}
+ body #cols .hex::before{inset:-11px 17% auto;height:11px}
+ #bonus{max-width:360px}#bonus button{min-height:42px;font-size:12px}
+ #bonus i{width:36px;height:36px}#bonus i svg{width:24px;height:24px}#bonus button::after{left:24px}
+ #win>div{width:min(84vw,340px);box-sizing:border-box;padding:16px 16px 28px}
+ #win canvas{width:170px}
+ #win:not(.lost) .act{font-size:20px;min-height:60px}
+}
+/* sonraki bölüm: basılma efekti */
+#win:not(.lost) .act.press{animation:press .55s ease-out forwards;background:linear-gradient(#fff3a0,#ffbe2e 55%,#ff9a2e);text-shadow:0 2px 0 #8a4b00}
+@keyframes press{0%{scale:1}25%{scale:.86;translate:0 5px;box-shadow:0 0 0 0 #fff}60%{scale:1.14}100%{scale:1.04;box-shadow:0 0 0 24px #ffe36b00}}
+/* dolan kavanoz: parlayıp yükselerek kaybolur */
+body .hex.gone{position:fixed;margin:0;z-index:4;pointer-events:none;animation:gone .75s ease-in forwards}
+@keyframes gone{25%{scale:1.35;filter:brightness(1.8)}45%{scale:1.2;rotate:-8deg}100%{scale:0;rotate:30deg;translate:0 -70px;opacity:0}}
+.spark{position:fixed;z-index:4;width:12px;height:12px;margin:-6px;pointer-events:none;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);animation:spark .7s ease-out forwards}
+@keyframes spark{to{translate:var(--x) var(--yy);scale:.2;rotate:200deg;opacity:0}}
+@media(prefers-reduced-motion:reduce){body .hex.gone{animation-duration:.2s}.spark{display:none}}
 </style></head><body><main>
 <header><h1 id="title"></h1></header>
 
 <div id="prog"><div id="info"></div><div id="bar" role="progressbar" aria-label="Tamamlanma oranı" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div><span style="left:33%">★</span><span style="left:66%">★</span><span style="left:97%">★</span></div></div>
-<canvas id="c" width="360" height="450"></canvas>
+<canvas id="c" width="360" height="400"></canvas>
 <div id="slots"></div><div id="bonus" style="display:flex;gap:8px;justify-content:center"><button class="act" id="b1" style="--c:#63c96b"><i><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke-dasharray="4 3"/><path d="M12 7.5v9M7.5 12h9"/></svg></b></i>+1 Yuva</button><button class="act" id="b2" style="--c:#c58bff"><i><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9M4 9h9"/><rect x="3" y="14" width="11" height="7" rx="2" fill="#fff"/><path d="M19 20V5M15.5 8.5L19 5l3.5 3.5"/></svg></b></i>Alttan seç</button><button class="act" id="b3" style="--c:#ff8a65"><i><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="7" rx="2" stroke-dasharray="3 2"/><path d="M17 6c6 3 5 13-3 13H6M10 15l-4 4 4 4"/></svg></b></i>Boşalt</button></div><div id="msg" aria-live="polite"></div><div id="cols"></div>
 <button id="reset" style="margin-top:16px;padding:5px 12px;border-radius:14px;background:none;border:1px solid #6a70a8;color:#c9cdf0;font-size:12px">↻ Yeniden başla</button>
 </main>
 <script>
-const PAL={s:'#7fd4ff',r:'#ff5d6c',w:'#fff6dc',b:'#3567d6',o:'#ff9a2e',k:'#38285a',g:'#63c96b',n:'#a8693d',y:'#ffe14d'};
+const PAL={s:'#7fd4ff',r:'#ff5d6c',w:'#fff6dc',b:'#3567d6',o:'#ff9a2e',k:'#38285a',g:'#63c96b',n:'#a8693d',y:'#ffe14d',p:'#ff8fc7'};
 const LV=[
 ['Mantar',['ssssssssssss','ssssrrrrssss','ssrrwwrrrrss','srrrwwrrwwrs','srwrrrrrwwrs','rwwrrrrrrrrr','rrrrrwwrrwrr','sssswwwwssss','sssswkwkssss','sssswwwwssss','gggwwwwwwggg','gggggggggggg']],
 ['Balık',['bbbbbbbbbbbb','bbbbbbbbbwbb','bbbbooobbbbb','bbbooooobbbb','obooooooobbb','oooowwoowkob','oooowwooooob','obooooooobbb','bbbooooobbbb','bbbbooobbbbb','bgbbbbbbbgbb','nggnnnnnggnn']],
@@ -190,7 +224,17 @@ const LV=[
 ['Uğur Böceği',['gggkggggkggg','ggggkggkgggg','ggggkkkkgggg','gggkkkkkkggg','ggrrrkkrrrgg','grrkrkkrkrrg','grrrrkkrrrrg','grkrrkkrrkrg','grrrrkkrrrrg','ggrrkkkkrrgg','gggrrkkrrggg','gggggggggggg']],
 ['Güneş',['bbbbbyybbbbb','bybbbbbbbbyb','bbybyyyybybb','bbbyyyyyybbb','bbyykyykyybb','ybyyyyyyyyby','ybyoyyyyoyby','bbyyooooyybb','bbbyyyyyybbb','bbybyyyybybb','bybbbbbbbbyb','bbbbbyybbbbb']],
 ['Elma',['wwwwwwnwwwww','wwwwwnwggwww','wwwwwnggwwww','wwrrrnrrrwww','wrrrrrrrrrww','rrwwrrrrrrrw','rrwrrrrrrrrw','rrrrrrrrrrrw','rrrrrrrrrrrw','wrrrrrrrrrww','wwrrrwrrrwww','gggggggggggg']],
-['Roket',['kkkkkwwkkykk','kykkwwwwkkkk','kkkkwwwwkkkk','kkkwwbbwwkkk','kkkwwbbwwkky','kkkwwwwwwkkk','kkkwwwwwwkkk','kkrwwwwwwrkk','krrwwwwwwrrk','krrkooookrrk','kkkkkooykkkk','kykkkoykkkkk']]];
+['Roket',['kkkkkwwkkykk','kykkwwwwkkkk','kkkkwwwwkkkk','kkkwwbbwwkkk','kkkwwbbwwkky','kkkwwwwwwkkk','kkkwwwwwwkkk','kkrwwwwwwrkk','krrwwwwwwrrk','krrkooookrrk','kkkkkooykkkk','kykkkoykkkkk']],
+['Ördek',['ssssssssssss','sssssyyyssss','ssssyyyyysss','ssssykyyyoos','ssssyyyyyooo','sssssyyyysss','syssyyyyyyss','syyyyyyyyyys','syyyooooyyys','ssyyyyyyyyss','bbbbbbbbbbbb','bbwbbbbbwbbb']],
+['Kedi',['ggkggggggkgg','ggkkggggkkgg','ggkpkkkkpkgg','ggkkkkkkkkgg','ggkykkkkykgg','ggkkkppkkkgg','gggkkkkkkggg','ggggkwwkgggg','gggkkwwkkgkg','gggkkkkkkgkg','gggkwkkwkkkg','nnnnnnnnnnnn']],
+['Dondurma',['sssssrrsssss','ssssprrpssss','sssppppppsss','sspwpppppoos','sspwppppppss','swwwwwwwwwws','swnwwwwwwnws','ssnnnnnnnnss','sssnynnynsss','sssnnyynnsss','ssssnnnnssss','sssssnnsssss']],
+['Çiçek',['sssspppsssss','sssspppsssss','spppsypsppps','sppppyyypppp','spppyyyyyppp','sssyyooyysss','spppyyyyyppp','sppppgggpppp','ssssssgsssss','sssggsgsggss','ssssgggggsss','nnnnnnnnnnnn']],
+['Gökkuşağı',['bbbbbbbbbbbb','bbbrrrrrrbbb','bbrrooooorrb','brrooyyyyoor','rrooyyggyyoo','rooyyggbbggy','royygbbppbbg','royygbbbbbbg','royygbbbbbbg','wwwwbbbbwwww','wwwwwbbwwwww','gggggggggggg']],
+['Penguen',['bbbbbbbbbbbb','bbbbkkkkbbbb','bbbkkkkkkbbb','bbbkwkkwkbbb','bbbwwoowwbbb','bbkkwwwwkkbb','bkkwwwwwwkkb','bkkwwwwwwkkb','bbkwwwwwwkbb','bbbkwwwwkbbb','bbboobboobbb','wwwwwwwwwwww']],
+['Uçan Daire',['kkkkkkkkkkyk','kykkkssskkkk','kkkkssssskkk','kkkssgkgsskk','kkksgggggskk','kwwwwwwwwwwk','wrwwywwywwrw','kwwwwwwwwwwk','kkkkyyyyyykk','kkyyyyyyyyyk','nnnnnnnnnnnn','nnonnnnnonnn']],
+['Karpuz',['ssssssssssss','ssssssssssss','gwrrrrrrrrwg','gwrkrrrrkrwg','gwrrrrkrrrwg','sgwrrrrrrwgs','sgwrkrrkrwgs','ssgwrrrrwgss','sssgwwwwgsss','ssssggggssss','wwwwwwwwwwww','rrwwrrwwrrww']],
+['Kaktüs',['ooooooooooyy','oooooppoooyy','ooooggggoooo','ooooggggoggo','oggoggggoggo','oggoggggoggo','oggggggggggo','oooogggggooo','ooooggggoooo','ooorrrrrrooo','yyyyrrrryyyy','yyyyyyyyyyyy']],
+['Kelebek',['ssskssssksss','ssssksskssss','sppsskksbbss','ppppskksbbbb','ppyppkkbbybb','pppppkkbbbbb','sppppkkbbbbs','ssoookkoooss','sooyokkoyoos','soooosssooos','gggggggggggg','gggggggggggg']]];
 const N=24,T=360/N,g=c.getContext('2d');
 let lv=0,grid,cols,slots,bees,over,tick=0;
 /* bir kare kovan tarafından (alttan) ya da açılan boşluktan erişilebiliyorsa alınır */
@@ -239,13 +283,13 @@ function build(){
  let best=null,safe=null;
  for(let t=0;t<160;t++){
   const cs=candidate(.2+(t%61)/75,[12,20,32,48,64][t%5]);let w=0;for(let r=0;r<80;r++)if(play(cs,SLOTS()))w++;
-  const rate=w/80,gap=Math.abs(rate-TARGET[lv]);
+  const rate=w/80,gap=Math.abs(rate-TARGET[Math.min(lv,9)]);
   if(w&&(!best||gap<best.gap))best={cols:cs,rate,gap};
   if(!t)safe=cs;if(best&&best.gap<.02)break;
  }
  return best||{cols:safe,rate:0};
 }
-const DIFF=i=>i<3?'🟢 Orta':i<6?'🟠 Zor':'🔴 Çok zor';
+const DIFF=i=>i<3?'🟢 Orta':i<6?'🟠 Zor':i<10?'🔴 Çok zor':'🟣 Uzman';
 /* giriş ekranı */
 function intro(){
  const F={P:'111101111100100',I:'111010010010111',X:'101101010101101',B:'110101110101110',E:'111100110100111'};
@@ -274,7 +318,8 @@ function celebrate(next){
  o.innerHTML=`${bits}<div><h2>Bölüm ${lv+1} tamam!</h2><p>${[1,2,3].map(i=>`<b class="${i<=score?'on':''}" style="animation-delay:${i*.25}s">★</b>`).join('')}</p><canvas width="120" height="120"></canvas><p class="dots">${LV.map((_,i)=>i<=lv?'⬢':'⬡').join('')}</p><p>Sonraki zorluk: ${DIFF((lv+1)%LV.length)}</p><button class="act">Sıradaki: ${LV[(lv+1)%LV.length][0]}</button></div>`;
  const x=o.querySelector('canvas').getContext('2d');
  up(LV[lv][1]).forEach((v,i)=>{x.fillStyle=PAL[v];x.fillRect(i%N*5,(i/N|0)*5,5,5)});
- o.querySelector('button').onclick=()=>{o.remove();next();load()};
+ const go=o.querySelector('button');
+ go.onclick=()=>{if(go.classList.contains('press'))return;navigator.vibrate?.([60,40,90]);go.classList.add('press');setTimeout(()=>{o.remove();next();load()},550)};
  document.body.append(o);o.querySelector('button').focus();
 }
 function load(){
@@ -290,6 +335,15 @@ function hex(q){const e=document.createElement('button');e.className='hex';if(q)
 function jar(q){const e=hex(q);e.classList.add('slot');if(q){const c=PAL[q.col],p=100*q.got/q.total;e.classList.add('fill');e.textContent=`${q.got}/${q.total}`;
  e.style.background=`linear-gradient(${c}40,${c}40),#2b3066`;e.style.setProperty('--c',c);
  e.style.setProperty('--y',(100-p)+'%');e.style.setProperty('--t',-(performance.now()%9000)+'ms')}return e}
+function vanish(s,q){
+ const r=window.slots_.children[s].getBoundingClientRect(),e=jar(q),c=PAL[q.col];
+ e.classList.add('gone');e.disabled=true;Object.assign(e.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ const add=[e];
+ for(let i=0;i<12;i++){const p=document.createElement('span'),a=i*Math.PI/6;p.className='spark';
+  p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${i%2?c:'#ffe36b'};--x:${Math.cos(a)*55}px;--yy:${Math.sin(a)*55}px`;add.push(p)}
+ document.body.append(...add);setTimeout(()=>add.forEach(n=>n.remove()),800);
+ navigator.vibrate?.(35);
+}
 function ui(all=true){
  window.slots_.replaceChildren(...slots.map(jar));
  if(all)window.cols_.replaceChildren(...cols.map(c=>{const d=document.createElement('div');d.className='col';c.slice(0,3).forEach((q,r)=>{const e=hex(q);
@@ -320,7 +374,7 @@ function route(t){
    if(nb.includes(t)){for(let k=c;k>=0;k=prev.get(k))cells.unshift(k);break}
    for(const n of nb)if(n>=0&&n<N*N&&!grid[n]&&!prev.has(n)){prev.set(n,c);q.push(n)}}
  }
- const pts=[...cells,t].map(mid);return [[180,422],[pts[0][0],375],...pts]}
+ const pts=[...cells,t].map(mid);return [[180,388],[pts[0][0],366],...pts]}
 function at(path,d){for(let k=1;k<path.length;k++){const [ax,ay]=path[k-1],[bx,by]=path[k],l=Math.hypot(bx-ax,by-ay);if(d<=l)return[ax+(bx-ax)*d/l,ay+(by-ay)*d/l];d-=l}return path.at(-1)}
 let last=0;
 function step(now){
@@ -336,13 +390,13 @@ function step(now){
  grid.forEach((v,i)=>{if(!v)return;g.fillStyle=PAL[v];g.beginPath();g.roundRect(i%N*T+.5,(i/N|0)*T+.5,T-1,T-1,3);g.fill()});
  /* arı kovana döndükçe kavanoz dolar; dolunca yuvadan çıkar */
  let filled=false;
- bees=bees.filter(b=>{if((b.d+=4.5)<2*b.len)return true;b.q.got++;filled=true;const s=slots.indexOf(b.q);if(s>=0&&b.q.got>=b.q.total)slots[s]=null;return false});
+ bees=bees.filter(b=>{if((b.d+=4.5)<2*b.len)return true;b.q.got++;filled=true;const s=slots.indexOf(b.q);if(s>=0&&b.q.got>=b.q.total){vanish(s,b.q);slots[s]=null}return false});
  if(filled)ui(false);
  /* kare, arı ona ulaşınca kaybolur */
  bees.forEach(b=>{if(b.d>=b.len&&grid[b.i]){grid[b.i]=null;showProg()}});
  /* kovan */
- [[36,385],[58,400],[70,417],[64,434]].forEach(([w,y])=>{g.fillStyle='#e39a1f';g.beginPath();g.roundRect(180-w/2,y-9,w,18,9);g.fill();g.fillStyle='#ffc94d';g.fillRect(180-w/2+7,y-6,w-14,4)});
- g.fillStyle='#38285a';g.beginPath();g.arc(180,436,11,Math.PI,0);g.fill();
+ [[30,372],[46,381],[52,390]].forEach(([w,y])=>{g.fillStyle='#e39a1f';g.beginPath();g.roundRect(180-w/2,y-6,w,12,6);g.fill();g.fillStyle='#ffc94d';g.fillRect(180-w/2+6,y-4,w-12,3)});
+ g.fillStyle='#38285a';g.beginPath();g.arc(180,397,8,Math.PI,0);g.fill();
  for(const b of bees){
   const out=b.d<b.len,[x,y]=at(b.path,out?b.d:2*b.len-b.d);
   if(!out){g.fillStyle=PAL[b.col];g.fillRect(x-4.5,y+5,9,9)}
